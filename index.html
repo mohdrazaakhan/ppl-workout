@@ -188,6 +188,18 @@ body {
   margin-top: 4px;
   line-height: 1.5;
 }
+.watch-form-btn {
+  margin-top: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  cursor: pointer;
+}
+.watch-form-btn:active { transform: scale(0.97); }
 .ex-right { text-align: right; }
 .sets {
   font-family: 'Bebas Neue', sans-serif;
@@ -296,6 +308,76 @@ body {
   letter-spacing: 1px;
   text-transform: uppercase;
 }
+
+/* Exercise video modal */
+.image-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, .78);
+}
+.image-modal.open { display: flex; }
+.image-dialog {
+  width: min(720px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .45);
+}
+.image-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.image-dialog-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+.image-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.image-action,
+.image-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.image-action { font-size: 16px; }
+.exercise-image {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 150px);
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.exercise-image.zoomed {
+  max-height: none;
+  cursor: zoom-out;
+}
+@media (max-width: 480px) {
+  .image-modal { padding: 10px; }
+  .image-dialog { padding: 14px; }
+  .image-dialog-title { font-size: 19px; }
+}
 </style>
 </head>
 <body>
@@ -354,7 +436,7 @@ body {
   </div>
 
   <div class="sec-label">Chest — 4 exercises</div>
-  <div class="ex-card"><div><div class="ex-name">Flat Barbell Bench Press</div><div class="ex-note">1RM ~85–88 kg. Work at 70–75 kg × 6. Build to 85 kg × 6 by month 3.</div></div><div class="ex-right"><div class="sets">4×5–6</div><div class="tag">Strength</div></div></div>
+  <div class="ex-card"><div><div class="ex-name">Flat Barbell Bench Press</div><div class="ex-note">1RM ~85–88 kg. Work at 70–75 kg × 6. Build to 85 kg × 6 by month 3.</div><button class="watch-form-btn" type="button" data-image="images/flat-bench-press.png" data-exercise="Flat Barbell Bench Press">▶ Watch Form</button></div><div class="ex-right"><div class="sets">4×5–6</div><div class="tag">Strength</div></div></div>
   <div class="ex-card"><div><div class="ex-name">Incline Dumbbell Press</div><div class="ex-note">30–45° incline. Upper chest focus. DBs for better unilateral balance.</div></div><div class="ex-right"><div class="sets">4×8–10</div><div class="tag">Upper Chest</div></div></div>
   <div class="ex-card"><div><div class="ex-name">Cable Crossover (Low-to-High)</div><div class="ex-note">Lower pulleys crossed upward. Constant tension on upper pec.</div></div><div class="ex-right"><div class="sets">3×12–15</div><div class="tag">Isolation</div></div></div>
   <div class="ex-card"><div><div class="ex-name">Chest Dip (weighted)</div><div class="ex-note">Lean forward for chest emphasis. Full pec stretch at bottom.</div></div><div class="ex-right"><div class="sets">3×8–12</div><div class="tag">Compound</div></div></div>
@@ -531,6 +613,19 @@ body {
 
 <div class="footer">Built for consistency · 6 months · No excuses</div>
 
+<div class="image-modal" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle">
+  <div class="image-dialog">
+  <div class="image-dialog-header">
+    <div class="image-dialog-title" id="imageModalTitle"></div>
+    <div class="image-dialog-actions">
+      <button class="image-action" id="imageZoom" type="button" aria-label="Zoom image" aria-pressed="false">+</button>
+      <button class="image-close" id="imageClose" type="button" aria-label="Close image">&times;</button>
+    </div>
+  </div>
+  <img class="exercise-image" id="exerciseImage" alt="">
+</div>
+</div>
+
 <script>
 const days = ['mon','tue','wed','thu','fri','sat','sun','nut'];
 const types = {mon:'pull',tue:'push',wed:'legs',thu:'pull',fri:'push',sat:'legs',sun:'rest',nut:'nut'};
@@ -547,6 +642,47 @@ function show(id, type) {
   if (btn) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+const imageModal = document.getElementById('imageModal');
+const exerciseImage = document.getElementById('exerciseImage');
+const imageModalTitle = document.getElementById('imageModalTitle');
+const imageClose = document.getElementById('imageClose');
+const imageZoom = document.getElementById('imageZoom');
+
+function openImage(button) {
+  imageModalTitle.textContent = button.dataset.exercise;
+  exerciseImage.src = button.dataset.image;
+  exerciseImage.alt = button.dataset.exercise + ' form guide';
+  exerciseImage.classList.remove('zoomed');
+  imageZoom.textContent = '+';
+  imageZoom.setAttribute('aria-pressed', 'false');
+  imageModal.classList.add('open');
+  imageClose.focus();
+}
+
+function closeImage() {
+  exerciseImage.removeAttribute('src');
+  exerciseImage.alt = '';
+  imageModal.classList.remove('open');
+}
+
+function toggleZoom() {
+  const zoomed = exerciseImage.classList.toggle('zoomed');
+  imageZoom.textContent = zoomed ? '−' : '+';
+  imageZoom.setAttribute('aria-pressed', String(zoomed));
+}
+
+document.querySelectorAll('[data-image]').forEach(button => {
+  button.addEventListener('click', () => openImage(button));
+});
+imageClose.addEventListener('click', closeImage);
+imageZoom.addEventListener('click', toggleZoom);
+imageModal.addEventListener('click', event => {
+  if (event.target === imageModal) closeImage();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && imageModal.classList.contains('open')) closeImage();
+});
 </script>
 </body>
 </html>
